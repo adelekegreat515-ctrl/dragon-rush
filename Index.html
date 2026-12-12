@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dragon Rush V2 - Swipe + Energy</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0f0f1e;color:#fff;font-family:Arial,sans-serif;text-align:center;overflow-x:hidden}
+#top{padding:10px;display:flex;justify-content:space-between;max-width:440px;margin:0 auto;font-weight:bold}
+#top span{background:#222244;padding:8px 10px;border-radius:20px;font-size:14px}
+#wrap{position:relative;width:100%;max-width:440px;margin:0 auto;height:540px;background:linear-gradient(#2b1055,#7597de);overflow:hidden;border:3px solid #ffcc00;border-radius:15px;touch-action:none}
+canvas{width:100%;height:100%;display:block}
+#livesInside{position:absolute;top:10px;left:10px;z-index:5;background:rgba(0,0,0,.65);padding:8px 12px;border-radius:20px;font-weight:bold;border:2px solid #ff4757}
+#coinsInside{position:absolute;top:10px;right:10px;z-index:5;background:rgba(0,0,0,.65);padding:8px 12px;border-radius:20px;font-weight:bold;border:2px solid #ffcc00}
+#levelInside{position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:5;background:#ffcc00;color:#000;padding:5px 14px;border-radius:20px;font-weight:bold;font-size:13px}
+#energyWrap{position:absolute;top:82px;left:10px;right:10px;z-index:5;background:rgba(0,0,0,.7);padding:6px;border-radius:10px}
+#energyFill{height:12px;background:linear-gradient(90deg,#00ff88,#ffcc00);border-radius:10px;width:0%;transition:width .2s}
+#menu{position:absolute;inset:0;background:rgba(0,0,0,.92);overflow-y:auto;padding:16px;z-index:10}
+#menu h1{font-size:30px;color:#ffcc00}
+#menu h2{font-size:16px;color:#00ff88;margin:14px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.charBtn{background:#222244;border:2px solid #444;padding:10px 4px;border-radius:10px;color:#fff;cursor:pointer;font-size:12px}
+.charBtn.selected{background:#ffcc00;color:#000;font-weight:bold}
+.petBtn{background:#222244;border:2px solid #444;padding:12px;border-radius:10px;color:#fff;cursor:pointer;font-size:14px}
+.petBtn.selected{background:#00d2ff;color:#000;font-weight:bold}
+#startBtn{background:#00ff88;padding:16px 30px;font-size:20px;font-weight:bold;border:none;border-radius:12px;margin-top:16px;width:100%}
+#controls{display:flex;gap:8px;justify-content:center;margin:12px auto;max-width:440px}
+#controls button{flex:1;padding:16px 0;font-size:16px;font-weight:bold;border:none;border-radius:12px;cursor:pointer}
+.left{background:#ff4757;color:#fff}.jump{background:#ffcc00}.slide{background:#9b59b6;color:#fff}.right{background:#00d2ff}
+#abilityBtn{background:#ff00ff;color:#fff;padding:16px 10px;font-size:16px;font-weight:bold;border:3px solid #fff;border-radius:12px;width:100%;max-width:440px;margin:0 auto;display:block;opacity:.5}
+#abilityBtn.ready{opacity:1;animation:blink 0.6s infinite}
+@keyframes blink{50%{transform:scale(1.05)}}
+#bossBar{position:absolute;top:115px;left:10px;right:10px;z-index:5;background:rgba(0,0,0,.7);padding:6px;border-radius:10px;display:none}
+#bossFill{height:12px;background:#ff4757;border-radius:10px;width:100%}
+</style>
+</head>
+<body>
+<div id="top"><span>🪙 <b id="coinsTop">0</b></span><span>🏃 <b id="distTop">0</b>m</span><span>🏆 LV <b id="levelTop">1</b></span></div>
+<div id="wrap">
+<div id="livesInside">❤️❤️❤️</div>
+<div id="coinsInside">🪙 <span id="coinsIn">0</span></div>
+<div id="levelInside">LEVEL 1</div>
+<div id="energyWrap"><div style="font-size:11px">⚡ ENERGY - <span id="energyText">0%</span> - <span id="abilityName">Ability Ready Soon</span></div><div style="background:#333;border-radius:10px;overflow:hidden"><div id="energyFill"></div></div></div>
+<div id="bossBar"><div style="font-size:12px">🐉 SLAIN BOSS HP</div><div style="background:#333;border-radius:10px;overflow:hidden"><div id="bossFill"></div></div></div>
+<canvas id="game" width="440" height="540"></canvas>
+<div id="menu">
+<h1>🐉 DRAGON RUSH</h1>
+<p style="color:#ccc;font-size:13px">33 Characters • 3 Pets • Swipe Controls<br>⬅️ ➡️ Lane • ⬆️ Jump • ⬇️ Slide<br>Collect coins to charge ⚡ ENERGY!</p>
+<h2>1. CHOOSE CHARACTER (33)</h2>
+<div class="grid" id="charGrid"></div>
+<h2>2. CHOOSE PET</h2>
+<div class="grid" id="petGrid"></div>
+<p id="selectedInfo" style="margin-top:12px;background:#222244;padding:10px;border-radius:10px;font-size:13px">Selected: Seth (Speed) + Dog</p>
+<button id="startBtn" onclick="startGame()">▶ START RUN</button>
+<p style="color:#aaa;font-size:12px;margin-top:10px">Swipe on game to play! Boss at 500 coins (test)</p>
+</div>
+</div>
+<button id="abilityBtn" onclick="useAbility()">⚡ ABILITY - 0% - Collect Coins!</button>
+<div id="controls">
+<button class="left" onclick="move(-1)">◀</button>
+<button class="jump" onclick="jump()">⬆ JUMP</button>
+<button class="slide" onclick="slide()">⬇ SLIDE</button>
+<button class="right" onclick="move(1)">▶</button>
+</div>
+<p style="color:#aaa;font-size:12px">SWIPE on game: Up=Jump, Down=Slide, Left/Right=Lane</p>
+<script>
+const chars=[
+{name:"Seth",power:"Speed",emoji:"🏃",speed:1.3,coins:1,shield:0},{name:"Zara",power:"Speed",emoji:"💨",speed:1.25,coins:1,shield:0},{name:"Leo",power:"Speed",emoji:"⚡",speed:1.35,coins:1,shield:0},{name:"Kai",power:"Speed",emoji:"🚀",speed:1.4,coins:1,shield:0},{name:"Amara",power:"Speed",emoji:"👑",speed:1.2,coins:1.2,shield:0},{name:"Ben",power:"Shield",emoji:"🛡️",speed:1,coins:1,shield:1},{name:"Ada",power:"Shield",emoji:"🧱",speed:1,coins:1,shield:1},{name:"Chidi",power:"Shield",emoji:"🪨",speed:0.95,coins:1,shield:2},{name:"Kofi",power:"Shield",emoji:"👊",speed:1,coins:1,shield:1},{name:"Lola",power:"Shield",emoji:"😇",speed:1,coins:1,shield:1},{name:"Tommy",power:"Coins x2",emoji:"💰",speed:1,coins:2,shield:0},{name:"Mia",power:"Coins x2",emoji:"🪙",speed:1,coins:2,shield:0},{name:"Tunde",power:"Coins x2",emoji:"💵",speed:1,coins:2,shield:0},{name:"Funmi",power:"Coins x2",emoji:"🍀",speed:1,coins:2,shield:0},{name:"Jay",power:"Magnet",emoji:"🧲",speed:1,coins:1.5,shield:0},{name:"Nova",power:"Extra Life",emoji:"⭐",speed:1,coins:1,shield:0},{name:"Emeka",power:"Extra Life",emoji:"💖",speed:1,coins:1,shield:0},{name:"Nia",power:"Extra Life",emoji:"❤️",speed:1,coins:1,shield:0},{name:"Dara",power:"Extra Life",emoji:"🔄",speed:1,coins:1,shield:0},{name:"Sade",power:"Extra Life",emoji:"👼",speed:1,coins:1,shield:0},{name:"Alex",power:"Fire Jump",emoji:"🔥",speed:1.1,coins:1,shield:0},{name:"Zara 2",power:"Ice Slide",emoji:"❄️",speed:1.1,coins:1,shield:0},{name:"Obi",power:"Slayer",emoji:"⚔️",speed:1.1,coins:1,shield:1},{name:"Ife",power:"Magic",emoji:"✨",speed:1.1,coins:1.5,shield:0},{name:"Musa",power:"Desert",emoji:"🏜️",speed:1.15,coins:1,shield:0},{name:"Kemi",power:"Rainbow",emoji:"🌈",speed:1.2,coins:1.2,shield:0},{name:"Yemi",power:"Super Jump",emoji:"🦘",speed:1,coins:1,shield:0},{name:"Chiamaka",power:"Eagle Eye",emoji:"🦅",speed:1.1,coins:1,shield:0},{name:"Femi",power:"Night",emoji:"🌙",speed:1.15,coins:1,shield:0},{name:"Ngozi",power:"Thunder",emoji:"🌩️",speed:1.2,coins:1,shield:0},{name:"Ibrahim",power:"Sand Storm",emoji:"🌪️",speed:1.2,coins:1,shield:0},{name:"Tolani",power:"Ocean",emoji:"🌊",speed:1.15,coins:1,shield:0},{name:"SLAIN JR",power:"SECRET",emoji:"🐲",speed:1.5,coins:3,shield:2},
+];
+const pets=[{name:"Dog",emoji:"🐶",desc:"Far coins"},{name:"Cat",emoji:"🐱",desc:"+1 Life"},{name:"Baby Dragon",emoji:"🐲",desc:"Burns obstacles"}];
+let selChar=0, selPet=0;
+let charGrid=document.getElementById('charGrid');
+chars.forEach((c,i)=>{let b=document.createElement('button');b.className='charBtn'+(i===0?' selected':'');b.innerHTML=c.emoji+'<br>'+c.name+'<br><small>'+c.power+'</small>';b.onclick=()=>{selChar=i;document.querySelectorAll('.charBtn').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');updateInfo();};charGrid.appendChild(b);});
+let petGrid=document.getElementById('petGrid');
+pets.forEach((p,i)=>{let b=document.createElement('button');b.className='petBtn'+(i===0?' selected':'');b.innerHTML=p.emoji+'<br>'+p.name+'<br><small>'+p.desc+'</small>';b.onclick=()=>{selPet=i;document.querySelectorAll('.petBtn').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');updateInfo();};petGrid.appendChild(b);});
+function updateInfo(){document.getElementById('selectedInfo').innerText='Selected: '+chars[selChar].name+' ('+chars[selChar].power+') + '+pets[selPet].name; document.getElementById('abilityName').innerText=chars[selChar].power+' Ability';}
+let canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let running=false,coins=0,dist=0,lives=3,lane=1,playerY=410,vy=0,jumping=false,sliding=false,slideTimer=0,speed=4,obstacles=[],coinObjs=[],frame=0,level=1,bossMode=false,bossHP=100,energy=0,abilityActive=0,abilityTimer=0;
+let lanes=[75,200,325];
+function updateHUD(){
+document.getElementById('coinsTop').innerText=coins;document.getElementById('coinsIn').innerText=coins;document.getElementById('distTop').innerText=Math.floor(dist/10);document.getElementById('levelTop').innerText=level;document.getElementById('levelInside').innerText='LEVEL '+level+' - '+chars[selChar].name;let hearts=lives>=3?'❤️❤️❤️':lives==2?'❤️❤️🖤':lives==1?'❤️🖤🖤':'🖤🖤🖤';document.getElementById('livesInside').innerText=hearts;
+document.getElementById('energyFill').style.width=energy+'%';document.getElementById('energyText').innerText=Math.floor(energy)+'%';
+let ab=document.getElementById('abilityBtn'); if(energy>=100){ab.classList.add('ready');ab.innerText='⚡ ABILITY READY! TAP TO USE '+chars[selChar].power+'!';}else{ab.classList.remove('ready');ab.innerText='⚡ ABILITY - '+Math.floor(energy)+'% - Collect Coins!';}
+}
+function startGame(){let c=chars[selChar];coins=0;dist=0;level=1;lane=1;playerY=410;obstacles=[];coinObjs=[];speed=4;frame=0;bossMode=false;bossHP=100;energy=0;abilityActive=0;sliding=false;lives=(c.power==='Extra Life')?4:3;if(selPet===1)lives+=1;document.getElementById('menu').style.display='none';document.getElementById('bossBar').style.display='none';updateHUD();running=true;loop();}
+function move(d){if(!running)return;lane=Math.max(0,Math.min(2,lane+d));}
+function jump(){if(!running||jumping)return;if(bossMode){bossHP-=12;document.getElementById('bossFill').style.width=bossHP+'%';if(bossHP<=0)winBoss();return;}jumping=true;vy=-15;}
+function slide(){if(!running||sliding)return;sliding=true;slideTimer=30;}
+function useAbility(){
+if(energy<100||!running)return;
+energy=0;abilityActive=1;abilityTimer=300;
+let p=chars[selChar].power;
+if(p==='Coins x2'){for(let i=0;i<6;i++) coinObjs.push({x:lanes[Math.floor(Math.random()*3)],y:-i*40});}
+if(p==='Extra Life'){lives++; }
+updateHUD();
+}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);if(e.key==='ArrowUp'||e.key===' ')jump();if(e.key==='ArrowDown')slide();});
+// SWIPE
+let sx=0,sy=0;
+let wrap=document.getElementById('wrap');
+wrap.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+wrap.addEventListener('touchend',e=>{if(!running)return;let ex=e.changedTouches[0].clientX,ey=e.changedTouches[0].clientY;let dx=ex-sx,dy=ey-sy;if(Math.abs(dx)<20&&Math.abs(dy)<20){jump();return;}if(Math.abs(dx)>Math.abs(dy)){if(dx>0)move(1);else move(-1);}else{if(dy<0)jump();else slide();}},{passive:true});
+function loop(){
+if(!running)return;frame++;dist+=1;level=Math.min(10,1+Math.floor(dist/500));speed=(4+dist/900+level*0.4)*chars[selChar].speed;
+if(abilityTimer>0){abilityTimer--;if(abilityTimer===0)abilityActive=0;}
+if(sliding){slideTimer--;if(slideTimer<=0)sliding=false;}
+if(!bossMode&&frame%52===0){let l=Math.floor(Math.random()*3);obstacles.push({x:lanes[l],y:-40,type:Math.random()>0.5?'🧱':'🔥',high:Math.random()>0.5});if(Math.random()>0.25)coinObjs.push({x:lanes[Math.floor(Math.random()*3)],y:-30});}
+if(jumping){playerY+=vy;vy+=0.9;if(playerY>=410){playerY=410;jumping=false;}}
+obstacles.forEach(o=>o.y+=speed);coinObjs.forEach(c=>c.y+=speed);obstacles=obstacles.filter(o=>o.y<580);coinObjs=coinObjs.filter(c=>c.y<580);
+let px=lanes[lane];let magnet=chars[selChar].power==='Magnet';
+obstacles.forEach(o=>{
+let canDodge = (o.high && sliding) || (!o.high && jumping);
+if(Math.abs(o.x-px)<55&&Math.abs(o.y-playerY)<50&&!canDodge){
+if(abilityActive){obstacles.splice(obstacles.indexOf(o),1);return;}
+if(selPet===2&&Math.random()>0.5){obstacles.splice(obstacles.indexOf(o),1);return;}
+if(chars[selChar].shield>0){chars[selChar].shield--;obstacles.splice(obstacles.indexOf(o),1);return;}
+lives--;updateHUD();obstacles.splice(obstacles.indexOf(o),1);if(lives<=0)endGame();
+}});
+coinObjs.forEach(c=>{let range=magnet?90:50;if(Math.abs(c.x-px)<range&&Math.abs(c.y-playerY)<60){coins+=Math.round(10*chars[selChar].coins);energy=Math.min(100,energy+8);updateHUD();coinObjs.splice(coinObjs.indexOf(c),1);if(coins>=500&&!bossMode)startBoss();}});
+updateHUD();draw();if(running)requestAnimationFrame(loop);
+}
+function startBoss(){bossMode=true;bossHP=100;obstacles=[];coinObjs=[];document.getElementById('bossBar').style.display='block';document.getElementById('bossFill').style.width='100%';}
+function winBoss(){bossMode=false;running=false;document.getElementById('bossBar').style.display='none';let m=document.getElementById('menu');m.style.display='block';m.innerHTML=`<h1>🏆 YOU BEAT SLAIN!</h1><p style="font-size:40px">🐲➡️😭</p><p>${chars[selChar].name} don defeat SLAIN!<br>Coins: ${coins} • Level: ${level}</p><p style="color:#00ff88">You unlock SLAIN JR!</p><button id="startBtn" onclick="location.reload()">🔁 PLAY AGAIN</button>`;}
+function draw(){
+ctx.clearRect(0,0,440,540);ctx.fillStyle=bossMode?'#4a0000':(abilityActive?'#004400':'#333');ctx.fillRect(20,0,400,540);ctx.fillStyle='white';[135,265].forEach(x=>{for(let y=0;y<540;y+=40)ctx.fillRect(x,y,4,20);});
+ctx.font='28px Arial';coinObjs.forEach(c=>ctx.fillText('🪙',c.x-15,c.y));obstacles.forEach(o=>ctx.fillText(o.type,o.x-18,o.y+30));
+ctx.font='30px Arial';ctx.fillText(pets[selPet].emoji,lanes[lane]-55,playerY+50);
+let py=playerY;let emoji=chars[selChar].emoji;if(sliding){ctx.font='32px Arial';ctx.fillText('🛹',lanes[lane]-18,py+20);}else{ctx.font='48px Arial';ctx.fillText(emoji,lanes[lane]-24,py+30);}
+ctx.font='11px Arial';ctx.fillStyle='white';ctx.fillText(chars[selChar].name.toUpperCase(),lanes[lane]-20,py+52);
+if(abilityActive){ctx.font='16px Arial';ctx.fillStyle='#00ff88';ctx.fillText('⚡ ABILITY ACTIVE!',140,40);}
+if(bossMode){ctx.font='90px Arial';ctx.fillText('🐉',160,250);ctx.font='18px Arial';ctx.fillStyle='#ffcc00';ctx.fillText('SLAIN BOSS - TAP JUMP TO ATTACK!',70,290);}else{ctx.font='60px Arial';ctx.fillText('🐉',20+Math.sin(frame/10)*10,480);ctx.font='14px Arial';ctx.fillStyle='#ff4757';ctx.fillText('SLAIN 🔥',30,475);if(frame%20<10){ctx.font='30px Arial';ctx.fillText('🔥',90,500);}}
+}
+function endGame(){running=false;let m=document.getElementById('menu');m.style.display='block';m.innerHTML=`<h1>GAME OVER!</h1><p>SLAIN catch ${chars[selChar].name} 😭</p><p style="font-size:20px">🪙 Coins: ${coins}<br>🏃 Distance: ${Math.floor(dist/10)}m<br>🏆 Level: ${level}</p><button id="startBtn" onclick="location.reload()">🔁 TRY AGAIN</button>`;}
+updateHUD();
+</script>
+</body>
+  </html>

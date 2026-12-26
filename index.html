@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Dragon Rush v3</title>
+<style>
+body{margin:0;background:#111;color:white;font-family:Arial;text-align:center}
+canvas{background:#87ceeb;display:block;margin:10px auto;border:3px solid white}
+button{padding:10px 20px;font-size:18px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>DRAGON RUSH v3</h1>
+<p>Score: <span id="score">0</span> | Coins: <span id="coins">0</span></p>
+<canvas id="game" width="600" height="500"></canvas>
+<button onclick="startGame()">START GAME</button>
+<p>Arrow Left / Right = Change Lane | Arrow Up / Space = Jump</p>
+<script>
+let canvas=document.getElementById("game");
+let ctx=canvas.getContext("2d");
+let lane=0, jumpY=0, vy=0, jumping=false;
+let obstacles=[], coinsList=[], score=0, coins=0, playing=false, frame=0, speed=5;
+
+function startGame(){
+lane=0;jumpY=0;vy=0;jumping=false;
+obstacles=[];coinsList=[];score=0;coins=0;frame=0;speed=5;playing=true;
+}
+document.addEventListener("keydown",function(e){
+if(!playing)return;
+if(e.code==="ArrowLeft" && lane>-1)lane--;
+if(e.code==="ArrowRight" && lane<1)lane++;
+if((e.code==="ArrowUp"||e.code==="Space") && !jumping){vy=-15;jumping=true;}
+});
+let touchX=0;
+canvas.addEventListener("touchstart",function(e){touchX=e.touches[0].clientX;});
+canvas.addEventListener("touchend",function(e){
+let dx=e.changedTouches[0].clientX-touchX;
+if(dx>30 && lane<1)lane++;
+else if(dx<-30 && lane>-1)lane++;
+else if(!jumping){vy=-15;jumping=true;}
+});
+
+function laneX(l,z){
+let scale=1-z/600;
+return 300 + l*160*scale;
+}
+function draw(){
+ctx.clearRect(0,0,600,500);
+// sky and ground
+ctx.fillStyle="#87ceeb";ctx.fillRect(0,0,600,200);
+ctx.fillStyle="#444";ctx.beginPath();
+ctx.moveTo(220,200);ctx.lineTo(380,200);ctx.lineTo(600,500);ctx.lineTo(0,500);ctx.fill();
+// lane lines
+ctx.strokeStyle="white";ctx.lineWidth=3;
+for(let l=-1;l<=1;l++){
+ctx.beginPath();ctx.moveTo(laneX(l,500),200);ctx.lineTo(laneX(l,0),500);ctx.stroke();
+}
+if(playing){
+frame++;score++;
+if(frame%500===0)speed+=1;
+vy+=0.8;jumpY+=vy;
+if(jumpY>=0){jumpY=0;vy=0;jumping=false;}
+if(frame%70===0){
+let l=Math.floor(Math.random()*3)-1;
+obstacles.push({lane:l,z:550});
+}
+if(frame%100===0){
+let l=Math.floor(Math.random()*3)-1;
+coinsList.push({lane:l,z:550});
+}
+// obstacles
+for(let i=0;i<obstacles.length;i++){
+let o=obstacles[i];o.z-=speed;
+let scale=1-o.z/600;
+let x=laneX(o.lane,o.z);
+let y=500-o.z*0.55;
+let size=70*scale+10;
+ctx.fillStyle="gray";ctx.fillRect(x-size/2,y-size,size,size);
+ctx.fillStyle="black";ctx.fillText("ROCK",x-18,y-size/2);
+if(o.z<40 && o.z>0 && o.lane===lane && jumpY>-40){
+playing=false;alert("Game Over! Score: "+score+" Coins: "+coins);
+}
+if(o.z<-50){obstacles.splice(i,1);i--;}
+}
+// coins
+for(let i=0;i<coinsList.length;i++){
+let c=coinsList[i];c.z-=speed;
+let x=laneX(c.lane,c.z);
+let y=460-c.z*0.55;
+ctx.fillStyle="gold";ctx.beginPath();ctx.arc(x,y,14,0,7);ctx.fill();
+if(c.z<40 && c.z>0 && c.lane===lane){
+coins++;coinsList.splice(i,1);i--;
+}
+}
+document.getElementById("score").innerText=score;
+document.getElementById("coins").innerText=coins;
+}
+// dragon
+let dx=laneX(lane,0);
+let dy=440+jumpY;
+ctx.fillStyle="red";ctx.fillRect(dx-35,dy-60,70,60);
+ctx.fillStyle="orange";ctx.fillRect(dx-55,dy-50,20,30);ctx.fillRect(dx+35,dy-50,20,30);
+ctx.fillStyle="white";ctx.fillText("DRAGON",dx-25,dy-25);
+requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
